@@ -6,8 +6,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The program, built from one file for now
-add_executable(expenses src/main.cpp)
+# Library: all the real code, so tests can reuse it later
+add_library(expenses_lib
+  src/expense.cpp
+  src/commands.cpp)
+target_include_directories(expenses_lib PUBLIC src)
+target_compile_options(expenses_lib PUBLIC -Wall -Wextra -Wpedantic -Werror)
 
-# Extra warnings; -Werror turns any warning into a build error
-target_compile_options(expenses PRIVATE -Wall -Wextra -Wpedantic -Werror)
+# The program: only main.cpp, linked to the library
+add_executable(expenses src/main.cpp)
+target_link_libraries(expenses PRIVATE expenses_lib)
