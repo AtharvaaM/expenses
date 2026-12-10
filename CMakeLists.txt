@@ -9,7 +9,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Library: all the real code, so tests can reuse it later
 add_library(expenses_lib
   src/expense.cpp
-  src/commands.cpp)
+  src/commands.cpp
+  src/storage.cpp)
 target_include_directories(expenses_lib PUBLIC src)
 target_compile_options(expenses_lib PUBLIC -Wall -Wextra -Wpedantic -Werror)
 

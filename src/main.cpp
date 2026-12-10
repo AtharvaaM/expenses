@@ -1,3 +1,6 @@
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
 #include <iostream>
 #include <print>
 #include <string>
@@ -6,6 +9,7 @@
 
 #include "commands.hpp"
 #include "expense.hpp"
+#include "storage.hpp"
 
 namespace {
 
@@ -14,29 +18,26 @@ constexpr std::string_view usage = R"(Usage:
   expenses list
   expenses help)";
 
-}  // namespace
+std::filesystem::path data_file() {
+    if (const char* path = std::getenv("EXPENSES_FILE")) return path;
+    return "expenses.csv";
+}
 
-int main(int argc, char* argv[]) {
-    // argv strings live for the whole program, so these views stay valid
-    const std::vector<std::string_view> args(argv + 1, argv + argc);
+int run(const std::vector<std::string_view>& args) {
     if (args.empty()) {
         std::println(std::cerr, "{}", usage);
         return 2;
     }
-
-    // Hard-coded until stage 3 adds saving
-    std::vector<Expense> expenses = {
-        {1, 25050, "food", "Lunch with team"},
-        {2, 120000, "transport", "Metro pass"},
-    };
 
     const std::string_view command = args[0];
     if (command == "help") {
         std::println("{}", usage);
         return 0;
     }
+
+    const auto path = data_file();
     if (command == "list") {
-        list_expenses(expenses);
+        list_expenses(load(path));
         return 0;
     }
     if (command == "add") {
@@ -53,10 +54,24 @@ int main(int argc, char* argv[]) {
             std::println(std::cerr, "error: category must not be empty");
             return 2;
         }
+        auto expenses = load(path);
         add_expense(expenses, *amount, std::string(args[2]), std::string(args[3]));
+        save(path, expenses);
         return 0;
     }
 
     std::println(std::cerr, "error: unknown command '{}'\n{}", command, usage);
     return 2;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    const std::vector<std::string_view> args(argv + 1, argv + argc);
+    try {
+        return run(args);
+    } catch (const std::exception& e) {
+        std::println(std::cerr, "error: {}", e.what());
+        return 1;
+    }
 }
